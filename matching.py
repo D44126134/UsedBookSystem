@@ -74,7 +74,7 @@ if __name__ == "__main__":
             "contact"
         ]].to_string(index=False))
 
-def calculate_esg_savings(matched_books: pd.DataFrame, avg_book_weight_kg: float = 0.8)
+def calculate_esg_savings(matched_books: pd.DataFrame, avg_book_weight_kg: float = 0.8):
     total_count = len(matched_books)
     if total_count == 0:
         return {"matched_count": 0, "saved_money": 0, "saved_co2_kg": 0.0}
