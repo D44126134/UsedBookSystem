@@ -74,22 +74,6 @@ if __name__ == "__main__":
             "contact"
         ]].to_string(index=False))
 
-def search_and_match_books(df: pd.DataFrame, course_or_dept: str, max_budget: float)
-    # 僅搜尋上架中 (Available) 的二手書
-    available_df = df[df['status'] == 'Available'].copy()
-    
-    # 進行不分大小寫的模糊比對
-    mask = (
-        available_df['course_name'].str.contains(course_or_dept, case=False, na=False) |
-        available_df['department'].str.contains(course_or_dept, case=False, na=False)
-    )
-    
-    # 滿足關鍵字與預算條件
-    matched_df = available_df[mask & (available_df['price'] <= max_budget)]
-    
-    # 依價格由低到高、書況由好到壞排序
-    return matched_df.sort_values(by=['price', 'condition_score'], ascending=[True, False])
-
 def calculate_esg_savings(matched_books: pd.DataFrame, avg_book_weight_kg: float = 0.8)
     total_count = len(matched_books)
     if total_count == 0:
