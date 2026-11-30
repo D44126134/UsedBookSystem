@@ -74,10 +74,7 @@ if __name__ == "__main__":
             "contact"
         ]].to_string(index=False))
 
-def search_and_match_books(df: pd.DataFrame, course_or_dept: str, max_budget: float) -> pd.DataFrame:
-    """
-    買家條件篩選：過濾課名/系所與預算，並排除已售出書籍
-    """
+def search_and_match_books(df: pd.DataFrame, course_or_dept: str, max_budget: float)
     # 僅搜尋上架中 (Available) 的二手書
     available_df = df[df['status'] == 'Available'].copy()
     
@@ -93,11 +90,7 @@ def search_and_match_books(df: pd.DataFrame, course_or_dept: str, max_budget: fl
     # 依價格由低到高、書況由好到壞排序
     return matched_df.sort_values(by=['price', 'condition_score'], ascending=[True, False])
 
-def calculate_esg_savings(matched_books: pd.DataFrame, avg_book_weight_kg: float = 0.8) -> dict:
-    """
-    ESG 效益統計：計算平均節省金額與碳排放減少量 (kgCO2)
-    說明：每公斤全新書籍印刷約產生 1.2 kgCO2 碳排放
-    """
+def calculate_esg_savings(matched_books: pd.DataFrame, avg_book_weight_kg: float = 0.8)
     total_count = len(matched_books)
     if total_count == 0:
         return {"matched_count": 0, "saved_money": 0, "saved_co2_kg": 0.0}
