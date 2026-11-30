@@ -212,6 +212,24 @@ elif page == "我要賣書":
         list(defects.keys())
     )
 
+    # 1. 新增圖片上傳元件
+    uploaded_photo = st.file_uploader("上傳書籍實體照（支援 JPG / PNG）", type=["jpg", "png", "jpeg"])
+    image_path = ""
+
+    if uploaded_photo is not None:
+        import os
+        from PIL import Image
+    
+    # 建立圖片儲存資料夾
+    os.makedirs("uploaded_images", exist_ok=True)
+    save_path = os.path.join("uploaded_images", uploaded_photo.name)
+    Image.open(uploaded_photo).save(save_path)
+    image_path = save_path
+    
+    # 賣家上傳後的即時預覽圖
+    st.image(uploaded_photo, caption="上傳照片預覽", width=220)
+
+   
     x1 = writing[writing_choice]
     x2 = pages[pages_choice]
     x3 = cover[cover_choice]
@@ -315,7 +333,8 @@ elif page == "我要賣書":
                 "asking_price": asking_price,
                 "contact": contact.strip(),
                 "defect_details": "、".join(selected_defects),
-                "password_hash": hash_password(management_password)
+                "password_hash": hash_password(management_password),
+                "image_path": image_path
             }
 
             try:
@@ -407,6 +426,12 @@ elif page == "我要買書":
                                     st.write("版本年份：", book["edition_year"])
                                     st.write("書況等級：", book["condition_grade"])
                                     st.write("書況分數：", book["condition_score"])
+
+                                    img_p = book.get("image_path", "")
+                                    if pd.notna(img_p) and img_p and os.path.exists(str(img_p)):
+                                        st.image(str(img_p), caption="賣家實體書況照", width=220)
+                                    else:
+                                        st.caption("賣家未提供實體照片")
 
                                     with st.expander("查看完整書況"):
 
