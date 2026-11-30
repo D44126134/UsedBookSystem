@@ -212,7 +212,7 @@ elif page == "我要賣書":
         list(defects.keys())
     )
 
-    uploaded_photo = st.file_uploader("上傳書籍實體照（選填，支援 JPG / PNG）", type=["jpg", "png", "jpeg"])
+    uploaded_photo = st.file_uploader("上傳書籍封面（選填，支援 JPG / PNG）", type=["jpg", "png", "jpeg"])
     image_path = ""
 
     if uploaded_photo is not None:
@@ -434,7 +434,7 @@ elif page == "我要買書":
                                     img_p = book.get("image_path", "")
                                     if pd.notna(img_p) and str(img_p).strip() != "" and str(img_p) != "None":
                                         try:
-                                            st.image(str(img_p), caption="賣家實體書況照", width=200)
+                                            st.image(str(img_p), caption="賣家提供書本封面", width=200)
                                         except Exception:
                                             st.caption("圖片載入失敗")
                                     else:
