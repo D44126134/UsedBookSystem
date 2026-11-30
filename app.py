@@ -218,9 +218,10 @@ elif page == "我要賣書":
     if uploaded_photo is not None:
         import base64
         import io
-        from PIL import Image
+        from PIL import Image, ImageOps
         
         img = Image.open(uploaded_photo)
+        img = ImageOps.exif_transpose(img)
         img.thumbnail((300, 300))  # 限制圖檔尺寸
         if img.mode != "RGB":
             img = img.convert("RGB")
@@ -231,7 +232,7 @@ elif page == "我要賣書":
         base64_str = base64.b64encode(buffer.getvalue()).decode("utf-8")
         image_path = f"data:image/jpeg;base64,{base64_str}"
         
-        st.image(uploaded_photo, caption="照片上傳預覽", width=200)
+        st.image(img, caption="照片上傳預覽", width=200)
 
    
     x1 = writing[writing_choice]
