@@ -74,19 +74,3 @@ if __name__ == "__main__":
             "contact"
         ]].to_string(index=False))
 
-def calculate_esg_savings(matched_books: pd.DataFrame, avg_book_weight_kg: float = 0.8):
-    total_count = len(matched_books)
-    if total_count == 0:
-        return {"matched_count": 0, "saved_money": 0, "saved_co2_kg": 0.0}
-    
-    # 節省金額 = 原價 - 二手價
-    saved_money = (matched_books['original_price'] - matched_books['price']).sum()
-    
-    # 減碳量換算
-    saved_co2_kg = total_count * avg_book_weight_kg * 1.2
-    
-    return {
-        "matched_count": total_count,
-        "saved_money_ntd": round(saved_money),
-        "saved_co2_kg": round(saved_co2_kg, 2)
-    }
