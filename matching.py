@@ -1,4 +1,5 @@
 from database import get_books
+import pandas as pd
 def search_books(course, budget, sort_by):
 
     df = get_books()
@@ -72,3 +73,43 @@ if __name__ == "__main__":
             "asking_price",
             "contact"
         ]].to_string(index=False))
+
+def search_and_match_books(df: pd.DataFrame, course_or_dept: str, max_budget: float) -> pd.DataFrame:
+    """
+    買家條件篩選：過濾課名/系所與預算，並排除已售出書籍
+    """
+    # 僅搜尋上架中 (Available) 的二手書
+    available_df = df[df['status'] == 'Available'].copy()
+    
+    # 進行不分大小寫的模糊比對
+    mask = (
+        available_df['course_name'].str.contains(course_or_dept, case=False, na=False) |
+        available_df['department'].str.contains(course_or_dept, case=False, na=False)
+    )
+    
+    # 滿足關鍵字與預算條件
+    matched_df = available_df[mask & (available_df['price'] <= max_budget)]
+    
+    # 依價格由低到高、書況由好到壞排序
+    return matched_df.sort_values(by=['price', 'condition_score'], ascending=[True, False])
+
+def calculate_esg_savings(matched_books: pd.DataFrame, avg_book_weight_kg: float = 0.8) -> dict:
+    """
+    ESG 效益統計：計算平均節省金額與碳排放減少量 (kgCO2)
+    說明：每公斤全新書籍印刷約產生 1.2 kgCO2 碳排放
+    """
+    total_count = len(matched_books)
+    if total_count == 0:
+        return {"matched_count": 0, "saved_money": 0, "saved_co2_kg": 0.0}
+    
+    # 節省金額 = 原價 - 二手價
+    saved_money = (matched_books['original_price'] - matched_books['price']).sum()
+    
+    # 減碳量換算
+    saved_co2_kg = total_count * avg_book_weight_kg * 1.2
+    
+    return {
+        "matched_count": total_count,
+        "saved_money_ntd": round(saved_money),
+        "saved_co2_kg": round(saved_co2_kg, 2)
+    }
