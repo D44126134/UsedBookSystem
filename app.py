@@ -21,10 +21,7 @@ from database import (
 )
 
 from security import hash_password
-from matching import (
-    search_books,
-    calculate_esg_savings
-)
+from matching import search_books
 from analytics import calculate_esg_savings
 
 st.set_page_config(
