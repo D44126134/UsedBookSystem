@@ -1,4 +1,5 @@
 import streamlit as st
+import pandas as pd
 
 from book_condition import (
     writing,
@@ -12,7 +13,14 @@ from book_condition import (
 )
 
 from pricing import calculate_price
-from database import add_book
+
+from database import (
+    add_book,
+    get_managed_book,
+    update_book_status
+)
+
+from security import hash_password
 from matching import search_books
 
 st.set_page_config(
@@ -77,7 +85,7 @@ st.sidebar.title("功能選單")
 
 page = st.sidebar.radio(
     "請選擇功能",
-    ["首頁", "我要賣書", "我要買書"],
+    ["首頁", "我要賣書", "我要買書", "管理我的刊登"],
     key="page"
 )
 if page == "首頁":
@@ -230,6 +238,16 @@ elif page == "我要賣書":
     contact = st.text_input(
         "賣家聯絡方式"
     )
+    management_password = st.text_input(
+        "設定刊登管理密碼",
+        type="password",
+        help="至少8個字元，未來下架書籍時需要使用"
+    )
+
+    confirm_password = st.text_input(
+        "再次輸入管理密碼",
+        type="password"
+    )
 
     consent = st.checkbox(
         "我同意將書籍資料及聯絡方式公開給網站使用者"
@@ -248,7 +266,10 @@ elif page == "我要賣書":
 
         elif not contact.strip():
             st.error("請輸入聯絡方式")
-
+        elif len(management_password) < 8:
+            st.error("管理密碼至少需要8個字元")
+        elif management_password != confirm_password:
+            st.error("兩次輸入的密碼不一致")
         elif not consent:
             st.error("請確認是否同意公開刊登資料")
 
@@ -270,7 +291,9 @@ elif page == "我要賣書":
                 "min_price": min_price,
                 "max_price": max_price,
                 "asking_price": asking_price,
-                "contact": contact.strip()
+                "contact": contact.strip(),
+                "defect_details": "、".join(selected_defects),
+                "password_hash": hash_password(management_password)
             }
 
             try:
@@ -283,83 +306,272 @@ elif page == "我要賣書":
             except Exception:
                 st.error("刊登失敗，請檢查資料庫連線。")
 elif page == "我要買書":
+                st.title("我要買書")
+                course = st.text_input(
+                    "課程名稱",
+                    placeholder="例如：統計學"
+                )
 
-    st.title("我要買書")
+                budget = st.number_input(
+                    "預算上限（元）",
+                    min_value=0,
+                    value=1000,
+                    step=50
+                )
 
-    course = st.text_input(
-        "課程名稱",
-        placeholder="例如：統計學"
+                sort_options = {
+                    "價格由低到高": "price_low",
+                    "價格由高到低": "price_high",
+                    "書況由好到差": "condition"
+                }
+
+                sort_choice = st.selectbox(
+                    "排序方式",
+                    list(sort_options.keys())
+                )
+
+                sort_by = sort_options[sort_choice]
+
+
+                def get_description(options, score):
+                    for description, value in options.items():
+                        if value == score:
+                            return description
+                    return "未提供書況資訊"
+
+
+                if st.button("搜尋書籍", type="primary"):
+
+                    try:
+                        result = search_books(
+                            course.strip(), budget, sort_by
+                        )
+
+                        st.session_state["search_result"] = result
+
+                    except Exception as e:
+                        st.session_state.pop("search_result", None)
+                        st.error("搜尋失敗，請檢查資料庫連線。")
+                        print("搜尋錯誤類型：", type(e).__name__)
+
+                if "search_result" in st.session_state:
+
+                    result = st.session_state["search_result"]
+
+                    st.divider()
+
+                    st.subheader(
+                        f"搜尋結果：共 {len(result)} 本書籍"
+                    )
+
+                    if result.empty:
+
+                        st.warning("找不到符合條件的書籍")
+
+                    else:
+
+                        for index, book in result.iterrows():
+
+                            with st.container(border=True):
+
+                                col1, col2 = st.columns([3, 1])
+
+                                with col1:
+
+                                    st.subheader(str(book["title"]))
+
+                                    st.write("適用課程：", book["course"])
+                                    st.write("ISBN：", book["isbn"])
+                                    st.write("版本年份：", book["edition_year"])
+                                    st.write("書況等級：", book["condition_grade"])
+                                    st.write("書況分數：", book["condition_score"])
+
+                                    with st.expander("查看完整書況"):
+
+                                        st.write(
+                                            "書寫與畫記程度：",
+                                            get_description(writing, book["x1"])
+                                        )
+
+                                        st.write(
+                                            "內頁保存狀況：",
+                                            get_description(pages, book["x2"])
+                                        )
+
+                                        st.write(
+                                            "封面與書脊完整度：",
+                                            get_description(cover, book["x3"])
+                                        )
+
+                                        st.write(
+                                            "氣味與附加配件：",
+                                            get_description(accessories, book["x4"])
+                                        )
+
+                                        st.write(
+                                            "重大瑕疵扣分：",
+                                            book["penalty"]
+                                        )
+
+                                        details = book.get("defect_details", "")
+
+                                        if pd.notna(details) and details:
+                                            st.warning(str(details))
+
+                                        elif book["penalty"] == 0:
+                                            st.success("無申報重大瑕疵")
+
+                                        else:
+                                            st.warning("未記錄具體瑕疵內容")
+
+                                    st.write("聯絡方式：", book["contact"])
+
+                                    created_at = book.get("created_at", "")
+
+                                    if pd.notna(created_at) and created_at:
+                                        st.caption(f"刊登日期：{created_at}")
+
+                                with col2:
+
+                                    original = book["original_price"]
+                                    asking = book["asking_price"]
+
+                                    st.metric(
+                                        "售價",
+                                        f"NT$ {asking:.0f}"
+                                    )
+
+                                    st.caption(
+                                        f"原價：NT$ {original:.0f}"
+                                    )
+
+                                    if original > 0:
+
+                                        discount_rate = asking / original * 10
+                                        saving = original - asking
+
+                                        st.write(f"原價 {discount_rate:.1f} 折")
+
+                                        if saving > 0:
+                                            st.success(f"節省 NT$ {saving:.0f}")
+
+                                        elif saving == 0:
+                                            st.caption("與原價相同")
+
+                                        else:
+                                            st.warning("售價高於原價")
+elif page == "管理我的刊登":
+
+    st.title("管理我的刊登")
+
+    st.write(
+        "請輸入刊登時取得的書籍編號及管理密碼。"
     )
 
-    budget = st.number_input(
-        "預算上限（元）",
-        min_value=0,
-        value=1000,
-        step=50
+    manage_id = st.text_input("書籍編號")
+
+    manage_password = st.text_input(
+        "管理密碼",
+        type="password"
     )
 
-    sort_options = {
-        "價格由低到高": "price_low",
-        "價格由高到低": "price_high",
-        "書況由好到差": "condition"
-    }
-
-    sort_choice = st.selectbox(
-        "排序方式",
-        list(sort_options.keys())
+    action = st.radio(
+        "請選擇操作",
+        [
+            "查看書籍資料",
+            "標記已售出",
+            "下架書籍"
+        ]
     )
 
-    sort_by = sort_options[sort_choice]
-    if st.button("搜尋書籍", type="primary"):
+    confirm_action = st.checkbox(
+        "我確認要執行所選操作"
+    )
 
-        try:
-            result = search_books(
-                course.strip(), budget, sort_by
-            )
+    if st.button("確認執行", type="primary"):
 
-            st.divider()
+        if not manage_id.strip():
+            st.error("請輸入書籍編號")
 
-            st.subheader(
-                f"搜尋結果：共 {len(result)} 本書籍"
-            )
+        elif not manage_password:
+            st.error("請輸入管理密碼")
 
-            if result.empty:
-                st.warning("找不到符合條件的書籍")
+        elif action != "查看書籍資料" and not confirm_action:
+            st.error("請確認操作")
 
-            else:
-                for index, book in result.iterrows():
+        else:
 
-                    with st.container(border=True):
+            try:
 
-                        col1, col2 = st.columns([3, 1])
+                if action == "查看書籍資料":
 
-                        with col1:
+                    book = get_managed_book(
+                        manage_id.strip(),
+                        manage_password
+                    )
 
-                            st.subheader(str(book["title"]))
+                    if book is None:
 
-                            st.write("適用課程：", book["course"])
+                        st.error("書籍編號或密碼錯誤")
 
-                            st.write("ISBN：", book["isbn"])
+                    else:
 
-                            st.write("版本年份：", book["edition_year"])
+                        status_names = {
+                            "available": "販售中",
+                            "sold": "已售出",
+                            "removed": "已下架"
+                        }
 
-                            st.write("書況等級：", book["condition_grade"])
+                        st.success("驗證成功")
 
-                            st.write("書況分數：", book["condition_score"])
+                        st.subheader(book["title"])
 
-                            st.write("聯絡方式：", book["contact"])
+                        st.write("課程：", book["course"])
+                        st.write("售價：", book["asking_price"])
+                        st.write("書況：", book["condition_grade"])
 
-                        with col2:
-
-                            st.metric(
-                                "售價",
-                                f'NT$ {book["asking_price"]:.0f}'
+                        st.write(
+                            "販售狀態：",
+                            status_names.get(
+                                book["status"],
+                                book["status"]
                             )
+                        )
 
-                            st.caption(
-                                f'原價：{book["original_price"]:.0f} 元'
-                            )
+                else:
 
-        except Exception as e:
-            st.error("搜尋失敗，請檢查資料庫連線。")
-            print(e)
+                    if action == "標記已售出":
+                        new_status = "sold"
+
+                    else:
+                        new_status = "removed"
+
+                    success = update_book_status(
+                        manage_id.strip(),
+                        manage_password,
+                        new_status
+                    )
+
+                    if success:
+
+                        st.session_state.pop(
+                            "search_result", None
+                        )
+
+                        st.success("書籍狀態更新成功！")
+
+                        st.info(
+                            "此書籍已不會出現在新的買家搜尋結果中。"
+                        )
+
+                    else:
+
+                        st.error(
+                            "操作失敗，請確認書籍編號、"
+                            "管理密碼及目前販售狀態。"
+                        )
+
+            except Exception as e:
+
+                st.error("操作失敗，請檢查程式設定。")
+                print("管理錯誤類型：", type(e).__name__)
