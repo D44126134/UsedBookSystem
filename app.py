@@ -440,7 +440,7 @@ elif page == "我要買書":
                                     else:
                                         st.caption("賣家未提供實體照片")
                                         
-                                with st.expander("查看完整書況"):
+                                    with st.expander("查看完整書況"):
 
                                         st.write(
                                             "書寫與畫記程度：",
