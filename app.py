@@ -434,9 +434,9 @@ elif page == "我要買書":
                                     img_p = book.get("image_path", "")
                                     if pd.notna(img_p) and str(img_p).strip() != "" and str(img_p) != "None":
                                         try:
-                                           st.image(str(img_p), caption="賣家實體書況照", width=200)
+                                            st.image(str(img_p), caption="賣家實體書況照", width=200)
                                         except Exception:
-                                           st.caption("圖片載入失敗")
+                                            st.caption("圖片載入失敗")
                                     else:
                                         st.caption("賣家未提供實體照片")
                                         
