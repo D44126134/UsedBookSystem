@@ -212,20 +212,26 @@ elif page == "我要賣書":
         list(defects.keys())
     )
 
-    # 1. 圖片上傳元件
-    uploaded_photo = st.file_uploader("上傳書籍實體照（支援 JPG / PNG）", type=["jpg", "png", "jpeg"])
+    uploaded_photo = st.file_uploader("上傳書籍實體照（選填，支援 JPG / PNG）", type=["jpg", "png", "jpeg"])
     image_path = ""
 
     if uploaded_photo is not None:
         import base64
-    
-    # 將圖片轉為 Base64 字串，直接存進試算表
-        bytes_data = uploaded_photo.getvalue()
-        base64_str = base64.b64encode(bytes_data).decode("utf-8")
+        import io
+        from PIL import Image
+        
+        img = Image.open(uploaded_photo)
+        img.thumbnail((300, 300))  # 限制圖檔尺寸
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+            
+        buffer = io.BytesIO()
+        img.save(buffer, format="JPEG", quality=50) 
+        
+        base64_str = base64.b64encode(buffer.getvalue()).decode("utf-8")
         image_path = f"data:image/jpeg;base64,{base64_str}"
-    
-    # 賣家上傳時即時預覽
-        st.image(uploaded_photo, caption="📷 上傳照片預覽", width=220)
+        
+        st.image(uploaded_photo, caption="照片上傳預覽", width=200)
 
    
     x1 = writing[writing_choice]
@@ -425,17 +431,16 @@ elif page == "我要買書":
                                     st.write("書況等級：", book["condition_grade"])
                                     st.write("書況分數：", book["condition_score"])
 
-                                    img_p = str(book.get("image_path", ""))
-
-                                    if pd.notna(img_p) and img_p.strip() != "" and img_p != "None":
+                                    img_p = book.get("image_path", "")
+                                    if pd.notna(img_p) and str(img_p).strip() != "" and str(img_p) != "None":
                                         try:
-                                            st.image(img_p, caption="賣家實體書況照", width=220)
+                                           st.image(str(img_p), caption="賣家實體書況照", width=200)
                                         except Exception:
-                                            st.caption("圖片載入失敗")
+                                           st.caption("圖片載入失敗")
                                     else:
                                         st.caption("賣家未提供實體照片")
-
-                                    with st.expander("查看完整書況"):
+                                        
+                                with st.expander("查看完整書況"):
 
                                         st.write(
                                             "書寫與畫記程度：",
