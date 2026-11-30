@@ -25,6 +25,7 @@ from matching import (
     search_books,
     calculate_esg_savings
 )
+from analytics import calculate_esg_savings
 
 st.set_page_config(
     page_title="成大二手書智慧媒合系統",
@@ -137,6 +138,27 @@ if page == "首頁":
             type="primary",
             use_container_width=True
         )
+        
+    st.divider()
+
+    st.subheader("🌱 平台永續循環與效益統計")
+
+    try:
+        books_df = get_books()
+    except Exception:
+        books_df = pd.DataFrame()
+
+    esg = calculate_esg_savings(books_df)
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("平台累計媒合書本數", f"{esg['matched_count']} 本")
+    c2.metric("累計為學生節省購書支出", f"NT$ {esg['saved_money_ntd']:,}")
+    c3.metric(
+        "減少紙張消耗與碳排放量",
+        f"{esg['saved_co2_kg']} kg CO₂e",
+        delta=f"減少紙張約 {esg['saved_paper_kg']} kg"
+    )
+    
 
 elif page == "我要賣書":
 
