@@ -222,13 +222,13 @@ elif page == "我要賣書":
         from PIL import Image
     
     # 建立圖片儲存資料夾
-    os.makedirs("uploaded_images", exist_ok=True)
-    save_path = os.path.join("uploaded_images", uploaded_photo.name)
-    Image.open(uploaded_photo).save(save_path)
-    image_path = save_path
+        os.makedirs("uploaded_images", exist_ok=True)
+        save_path = os.path.join("uploaded_images", uploaded_photo.name)
+        Image.open(uploaded_photo).save(save_path)
+        image_path = save_path
     
     # 賣家上傳後的即時預覽圖
-    st.image(uploaded_photo, caption="上傳照片預覽", width=220)
+        st.image(uploaded_photo, caption="上傳照片預覽", width=220)
 
    
     x1 = writing[writing_choice]
