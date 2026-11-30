@@ -52,7 +52,8 @@ columns = [
     "status",
     "defect_details",
     "created_at",
-    "password_hash"
+    "password_hash",
+    "image_path"
 ]
 def get_books():
 
