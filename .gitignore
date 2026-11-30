@@ -1,0 +1,6 @@
+credentials.json
+.streamlit/secrets.toml
+.venv/
+.idea/
+__pycache__/
+.DS_Store
