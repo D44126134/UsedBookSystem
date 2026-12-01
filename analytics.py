@@ -21,7 +21,10 @@ def calculate_esg_savings(
         }
 
     # 只篩選出已售出（sold）的書籍
-    sold_df = df[df["status"].astype(str).str.strip() == "sold"]
+     if "status" in work_df.columns:
+        target_df = work_df[work_df["status"] == "sold"]
+    else:
+        target_df = pd.DataFrame()
 
     if sold_df.empty:
         return {
