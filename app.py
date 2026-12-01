@@ -563,7 +563,7 @@ elif page == "管理我的刊登":
 
         for idx, book in df_my.iterrows():
             with st.container(border=True):
-                c1, c2, c3 = st.columns()
+                c1, c2, c3 = st.columns(3)
                 with c1:
                     st.subheader(book["title"])
                     st.caption(f"書籍編號：{book['book_id']} ｜ 課程：{book['course']}")
