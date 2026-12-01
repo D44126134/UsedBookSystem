@@ -17,7 +17,8 @@ from pricing import calculate_price
 from database import (
     add_book,
     get_managed_book,
-    update_book_status
+    update_book_status,
+    get_books
 )
 
 from security import hash_password
