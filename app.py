@@ -698,4 +698,4 @@ elif page == "後臺模型分析":
     elif admin_pwd != "":
         st.error("❌ 密碼錯誤，請重新輸入！")
     else:
-        st.warning("🔒 請輸入管理者密碼（預設：admin123）以檢視模型分析儀表板。")
+        st.warning("🔒 請輸入管理者密碼（預設：12345）以檢視模型分析儀表板。")
