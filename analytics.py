@@ -19,13 +19,11 @@ def calculate_esg_savings(
             "saved_paper_kg": 0.0,
             "saved_co2_kg": 0.0
         }
+    work_df = df.copy()
 
     # 只篩選出已售出（sold）的書籍
-     if "status" in work_df.columns:
-        target_df = work_df[work_df["status"] == "sold"]
-    else:
-        target_df = pd.DataFrame()
-
+    sold_df = work_df[work_df["status"].astype(str).str.strip() == "sold"]
+    
     if sold_df.empty:
         return {
             "matched_count": 0,
