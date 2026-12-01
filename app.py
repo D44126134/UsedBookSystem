@@ -534,7 +534,7 @@ elif page == "管理我的刊登":
 
     col1, col2 = st.columns(2)
     with col1:
-        seller_contact = st.text_input("賣家聯絡方式 / 帳號", placeholder="例如：0912345678")
+        seller_contact = st.text_input("賣家聯絡方式", placeholder="例如：0912345678")
     with col2:
         manage_password = st.text_input("管理密碼", type="password")
 
