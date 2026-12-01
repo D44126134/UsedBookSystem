@@ -22,7 +22,10 @@ from database import (
 
 from security import hash_password
 from matching import search_books
-from analytics import calculate_esg_savings
+from analytics import (
+    calculate_esg_savings,
+    evaluate_pricing_performance
+)
 
 st.set_page_config(
     page_title="成大二手書智慧媒合系統",
@@ -86,7 +89,7 @@ st.sidebar.title("功能選單")
 
 page = st.sidebar.radio(
     "請選擇功能",
-    ["首頁", "我要賣書", "我要買書", "管理我的刊登"],
+    ["首頁", "我要賣書", "我要買書", "管理我的刊登", "後臺模型分析"],
     key="page"
 )
 if page == "首頁":
@@ -636,3 +639,63 @@ elif page == "管理我的刊登":
 
                 st.error("操作失敗，請檢查程式設定。")
                 print("管理錯誤類型：", type(e).__name__)
+                
+
+elif page == "後臺模型分析":
+    st.title("智慧估價模型成效分析")
+    st.caption("即時監控 Scikit-learn 線性回歸模型之擬合狀況與誤差指標 (MAE / RMSE)")
+
+    # 1. 管理者密碼驗證區塊
+    admin_pwd = st.text_input("請輸入管理者金鑰", type="password")
+    
+    if admin_pwd == "admin123":
+        st.success("驗證成功")
+        import matplotlib.pyplot as plt
+
+        # 2. MAE / RMSE 核心指標卡片 (st.metric)
+        res = evaluate_pricing_performance()
+        if res and res["sample_count"] > 0:
+            st.markdown("### 📊 模型核心成效指標 (Key Metrics)")
+            col1, col2, col3 = st.columns(3)
+            col1.metric("測試樣本數", f"{res['sample_count']} 筆")
+            col2.metric("平均絕對誤差 (MAE)", f"{res['mae']} 元", help="反映日常平均偏差金額")
+            col3.metric("均方根誤差 (RMSE)", f"{res['rmse']} 元", help="反映對極端開價的敏感度")
+
+            st.markdown("---")
+            st.markdown("### 📈 估價模型擬合散佈圖 (Actual vs. Predicted)")
+
+            # 3. Matplotlib 擬合散佈圖繪製 (st.pyplot)
+            df = get_books()
+            if df is not None and not df.empty:
+                for col in ["asking_price", "min_price", "max_price"]:
+                    if col in df.columns:
+                        df[col] = pd.to_numeric(df[col], errors="coerce")
+                
+                valid = df.dropna(subset=["asking_price", "min_price", "max_price"])
+                valid = valid[valid["asking_price"] > 0].copy()
+
+                if not valid.empty:
+                    y_true = valid["asking_price"]
+                    y_pred = (valid["min_price"] + valid["max_price"]) / 2.0
+
+                    fig, ax = plt.subplots(figsize=(7, 4))
+                    ax.scatter(y_true, y_pred, color="#285879", alpha=0.7, label="歷史刊登書籍")
+                    
+                    # 45 度理想無誤差對角線 (y=x)
+                    max_p = max(max(y_true), max(y_pred))
+                    ax.plot([0, max_p], [0, max_p], "r--", label="理想無誤差線 (y=x)")
+                    
+                    ax.set_xlabel("賣家真實開價 (NT$)")
+                    ax.set_ylabel("系統估價中值 (NT$)")
+                    ax.set_title("真實開價 vs 系統模型估價擬合圖")
+                    ax.legend()
+                    ax.grid(True, linestyle="--", alpha=0.5)
+
+                    st.pyplot(fig)
+        else:
+            st.info("💡 目前資料庫尚未累積足夠刊登書籍，請先新增書籍以產生統計圖表。")
+            
+    elif admin_pwd != "":
+        st.error("❌ 密碼錯誤，請重新輸入！")
+    else:
+        st.warning("🔒 請輸入管理者密碼（預設：admin123）以檢視模型分析儀表板。")
