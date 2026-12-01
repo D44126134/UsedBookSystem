@@ -289,12 +289,12 @@ elif page == "我要賣書":
     )
 
     contact = st.text_input(
-        "賣家聯絡方式"
+        "賣家聯絡方式(電話、帳號等，刊登查詢時需輸入)"
     )
     management_password = st.text_input(
-        "設定刊登管理密碼",
+        "設定刊登管理密碼(同一帳號請使用相同密碼)",
         type="password",
-        help="至少8個字元，未來下架書籍時需要使用"
+        help="至少8個字元，未來修改書籍狀態時需要使用"
     )
 
     confirm_password = st.text_input(
