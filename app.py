@@ -571,18 +571,33 @@ elif page == "管理我的刊登":
                     st.metric("售價", f"NT$ {book['asking_price']}")
                     status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
                     st.write(f"狀態：{status_map.get(book['status'], book['status'])}")
-                with c3:
-                    if book["status"] == "available":
-                        if st.button("標記已售出", key=f"sold_{book['book_id']}"):
-                            if update_book_status(book["book_id"], manage_password, "sold"):
-                                st.success(f"《{book['title']}》已更新為已售出！")
+               with c3:
+                    # 1. 狀態選單對照
+                    status_options = ["🟢 販售中", "🔴 已售出", "⚪ 已下架"]
+                    status_code_map = {"🟢 販售中": "available", "🔴 已售出": "sold", "⚪ 已下架": "removed"}
+                    status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
+
+                    current_label = status_map.get(book["status"], "🟢 販售中")
+                    current_index = status_options.index(current_label) if current_label in status_options else 0
+
+                    selected_label = st.selectbox(
+                        "變更狀態",
+                        options=status_options,
+                        index=current_index,
+                        key=f"select_{book['book_id']}"
+                    )
+
+                    selected_code = status_code_map[selected_label]
+
+                    # 2. 切換選項時，直接點擊更新
+                    if selected_code != book["status"]:
+                        if st.button("確認修改", key=f"btn_{book['book_id']}"):
+                            if update_book_status(book["book_id"], selected_code):
+                                st.success(f"《{book['title']}》狀態已更新為「{selected_label}」！")
                                 st.session_state.pop("my_books", None)
                                 st.rerun()
-                        if st.button("下架書籍", key=f"remove_{book['book_id']}"):
-                            if update_book_status(book["book_id"], manage_password, "removed"):
-                                st.success(f"《{book['title']}》已下架！")
-                                st.session_state.pop("my_books", None)
-                                st.rerun()
+                            else:
+                                st.error("修改失敗！")
 
                 
 
