@@ -160,9 +160,6 @@ def update_book_status(
 
     worksheet, row_number, book = result
 
-    if book["status"] != "available":
-        return False
-
     status_column = columns.index("status") + 1
 
     worksheet.update_cell(
