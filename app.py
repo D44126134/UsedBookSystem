@@ -649,7 +649,7 @@ elif page == "後臺模型分析":
     # 1. 管理者密碼驗證區塊
     admin_pwd = st.text_input("請輸入管理者金鑰", type="password")
     
-    if admin_pwd == "admin123":
+    if admin_pwd == "12345":
         st.success("驗證成功")
         import matplotlib.pyplot as plt
 
