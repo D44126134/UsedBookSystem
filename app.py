@@ -571,7 +571,7 @@ elif page == "管理我的刊登":
                     st.metric("售價", f"NT$ {book['asking_price']}")
                     status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
                     st.write(f"狀態：{status_map.get(book['status'], book['status'])}")
-               with c3:
+                with c3:
                     # 1. 狀態選單對照
                     status_options = ["🟢 販售中", "🔴 已售出", "⚪ 已下架"]
                     status_code_map = {"🟢 販售中": "available", "🔴 已售出": "sold", "⚪ 已下架": "removed"}
