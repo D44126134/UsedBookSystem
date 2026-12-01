@@ -24,10 +24,7 @@ from database import (
 
 from security import hash_password
 from matching import search_books
-from analytics import (
-    calculate_esg_savings,
-    evaluate_pricing_performance
-)
+from analytics import calculate_esg_savings, evaluate_pricing_performance
 
 st.set_page_config(
     page_title="成大二手書智慧媒合系統",
