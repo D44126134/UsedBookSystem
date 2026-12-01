@@ -677,30 +677,31 @@ elif page == "後臺模型分析":
                 valid = valid[valid["asking_price"] > 0].copy()
 
                 if not valid.empty:
-                  valid["pred_price"] = (valid["min_price"] + valid["max_price"]) / 2.0
-                  fig = px.scatter(
-                      valid,
-                      x="asking_price",
-                      y="pred_price",
-                      labels={
-                          "asking_price": "賣家真實開價 (NT$)",
-                          "pred_price": "系統估價中值 (NT$)"
-                      },
-                      title="真實開價 vs 系統模型估價擬合圖"
-                 )
+                    valid["pred_price"] = (valid["min_price"] + valid["max_price"]) / 2.0
 
-                 max_p = max(valid["asking_price"].max(), valid["pred_price"].max())
-                 fig.add_trace(
-                     go.Scatter(
-                         x=[0, max_p],
-                         y=[0, max_p],
-                         mode="lines",
-                         name="理想無誤差線 (y=x)",
-                         line=dict(color="red", dash="dash")
-                     )
-                )
+                    fig = px.scatter(
+                        valid,
+                        x="asking_price",
+                        y="pred_price",
+                        labels={
+                            "asking_price": "賣家真實開價 (NT$)",
+                            "pred_price": "系統估價中值 (NT$)"
+                        },
+                        title="真實開價 vs 系統模型估價擬合圖"
+                    )
 
-                st.plotly_chart(fig, use_container_width=True)
+                    max_p = max(valid["asking_price"].max(), valid["pred_price"].max())
+                    fig.add_trace(
+                        go.Scatter(
+                            x=[0, max_p],
+                            y=[0, max_p],
+                            mode="lines",
+                            name="理想無誤差線 (y=x)",
+                            line=dict(color="red", dash="dash")
+                        )
+                    )
+
+                    st.plotly_chart(fig, use_container_width=True)
                 
         else:
             st.info("💡 目前資料庫尚未累積足夠刊登書籍，請先新增書籍以產生統計圖表。")
