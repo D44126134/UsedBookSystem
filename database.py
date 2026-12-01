@@ -142,42 +142,28 @@ def get_managed_book(book_id, password):
 
     return book
 
-def update_book_status(
-    book_id, password, new_status
-):
+def update_book_status(book_id, new_status):
 
-    if new_status not in [
-        "sold", "removed"
-    ]:
+    if new_status not in ["available", "sold", "removed"]:
         return False
 
-    result = authenticate_book(
-        book_id, password
-    )
+    worksheet = connect_database()
+    records = worksheet.get_all_records(numericise_ignore=["all"])
 
-    if result is None:
-        return False
+    for row_number, book in enumerate(records, start=2):
+        if str(book.get("book_id", "")) == str(book_id):
+            status_column = columns.index("status") + 1
+            worksheet.update_cell(row_number, status_column, new_status)
+            return True
 
-    worksheet, row_number, book = result
-
-    status_column = columns.index("status") + 1
-
-    worksheet.update_cell(
-        row_number,
-        status_column,
-        new_status
-    )
-
-    return True
+    return False
 
 def get_books_by_contact(contact_info, password):
-    """依賣家聯絡方式/帳號與管理密碼，一次查詢其所有刊登書籍"""
     worksheet = connect_database()
     records = worksheet.get_all_records(numericise_ignore=["all"])
     seller_books = []
 
     for book in records:
-        # 比對聯絡方式/帳號
         if str(book.get("contact", "")).strip() == str(contact_info).strip():
             if verify_password(password, str(book.get("password_hash", ""))):
                 book_data = book.copy()
