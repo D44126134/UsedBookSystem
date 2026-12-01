@@ -651,7 +651,8 @@ elif page == "後臺模型分析":
     
     if admin_pwd == "12345":
         st.success("驗證成功")
-        import matplotlib.pyplot as plt
+        import plotly.express as px
+        import plotly.graph_objects as go
 
         # 2. MAE / RMSE 核心指標卡片 (st.metric)
         res = evaluate_pricing_performance()
@@ -676,23 +677,31 @@ elif page == "後臺模型分析":
                 valid = valid[valid["asking_price"] > 0].copy()
 
                 if not valid.empty:
-                    y_true = valid["asking_price"]
-                    y_pred = (valid["min_price"] + valid["max_price"]) / 2.0
+                  valid["pred_price"] = (valid["min_price"] + valid["max_price"]) / 2.0
+                  fig = px.scatter(
+                      valid,
+                      x="asking_price",
+                      y="pred_price",
+                      labels={
+                          "asking_price": "賣家真實開價 (NT$)",
+                          "pred_price": "系統估價中值 (NT$)"
+                      },
+                      title="真實開價 vs 系統模型估價擬合圖"
+                 )
 
-                    fig, ax = plt.subplots(figsize=(7, 4))
-                    ax.scatter(y_true, y_pred, color="#285879", alpha=0.7, label="歷史刊登書籍")
-                    
-                    # 45 度理想無誤差對角線 (y=x)
-                    max_p = max(max(y_true), max(y_pred))
-                    ax.plot([0, max_p], [0, max_p], "r--", label="理想無誤差線 (y=x)")
-                    
-                    ax.set_xlabel("賣家真實開價 (NT$)")
-                    ax.set_ylabel("系統估價中值 (NT$)")
-                    ax.set_title("真實開價 vs 系統模型估價擬合圖")
-                    ax.legend()
-                    ax.grid(True, linestyle="--", alpha=0.5)
+                 max_p = max(valid["asking_price"].max(), valid["pred_price"].max())
+                 fig.add_trace(
+                     go.Scatter(
+                         x=[0, max_p],
+                         y=[0, max_p],
+                         mode="lines",
+                         name="理想無誤差線 (y=x)",
+                         line=dict(color="red", dash="dash")
+                     )
+                )
 
-                    st.pyplot(fig)
+                st.plotly_chart(fig, use_container_width=True)
+                
         else:
             st.info("💡 目前資料庫尚未累積足夠刊登書籍，請先新增書籍以產生統計圖表。")
             
