@@ -18,7 +18,8 @@ from database import (
     add_book,
     get_managed_book,
     update_book_status,
-    get_books
+    get_books,
+    get_books_by_contact
 )
 
 from security import hash_password
@@ -525,121 +526,64 @@ elif page == "我要買書":
 
                                         else:
                                             st.warning("售價高於原價")
+
+
 elif page == "管理我的刊登":
-
     st.title("管理我的刊登")
+    st.write("輸入您刊登時填寫的聯絡方式與管理密碼，即可一次檢視與管理您上架的所有書籍。")
 
-    st.write(
-        "請輸入刊登時取得的書籍編號及管理密碼。"
-    )
+    col1, col2 = st.columns(2)
+    with col1:
+        seller_contact = st.text_input("賣家聯絡方式 / 帳號", placeholder="例如：0912345678")
+    with col2:
+        manage_password = st.text_input("管理密碼", type="password")
 
-    manage_id = st.text_input("書籍編號")
-
-    manage_password = st.text_input(
-        "管理密碼",
-        type="password"
-    )
-
-    action = st.radio(
-        "請選擇操作",
-        [
-            "查看書籍資料",
-            "標記已售出",
-            "下架書籍"
-        ]
-    )
-
-    confirm_action = st.checkbox(
-        "我確認要執行所選操作"
-    )
-
-    if st.button("確認執行", type="primary"):
-
-        if not manage_id.strip():
-            st.error("請輸入書籍編號")
-
-        elif not manage_password:
-            st.error("請輸入管理密碼")
-
-        elif action != "查看書籍資料" and not confirm_action:
-            st.error("請確認操作")
-
+    if st.button("查詢我的所有刊登", type="primary"):
+        if not seller_contact.strip() or not manage_password:
+            st.error("請輸入聯絡方式與管理密碼！")
         else:
-
             try:
-
-                if action == "查看書籍資料":
-
-                    book = get_managed_book(
-                        manage_id.strip(),
-                        manage_password
-                    )
-
-                    if book is None:
-
-                        st.error("書籍編號或密碼錯誤")
-
-                    else:
-
-                        status_names = {
-                            "available": "販售中",
-                            "sold": "已售出",
-                            "removed": "已下架"
-                        }
-
-                        st.success("驗證成功")
-
-                        st.subheader(book["title"])
-
-                        st.write("課程：", book["course"])
-                        st.write("售價：", book["asking_price"])
-                        st.write("書況：", book["condition_grade"])
-
-                        st.write(
-                            "販售狀態：",
-                            status_names.get(
-                                book["status"],
-                                book["status"]
-                            )
-                        )
-
+                my_books = get_books_by_contact(seller_contact.strip(), manage_password)
+                if my_books is None or my_books.empty:
+                    st.error("查無刊登紀錄，或密碼輸入錯誤！")
                 else:
-
-                    if action == "標記已售出":
-                        new_status = "sold"
-
-                    else:
-                        new_status = "removed"
-
-                    success = update_book_status(
-                        manage_id.strip(),
-                        manage_password,
-                        new_status
-                    )
-
-                    if success:
-
-                        st.session_state.pop(
-                            "search_result", None
-                        )
-
-                        st.success("書籍狀態更新成功！")
-
-                        st.info(
-                            "此書籍已不會出現在新的買家搜尋結果中。"
-                        )
-
-                    else:
-
-                        st.error(
-                            "操作失敗，請確認書籍編號、"
-                            "管理密碼及目前販售狀態。"
-                        )
-
+                    st.session_state["my_books"] = my_books
             except Exception as e:
+                st.error("查詢失敗，請檢查資料庫連線。")
 
-                st.error("操作失敗，請檢查程式設定。")
-                print("管理錯誤類型：", type(e).__name__)
+    # 展示查詢結果與單本狀態更新按鈕
+    if "my_books" in st.session_state:
+        df_my = st.session_state["my_books"]
+
+        active_count = len(df_my[df_my["status"] == "available"])
+        sold_count = len(df_my[df_my["status"] == "sold"])
+
+        st.divider()
+        st.markdown(f"### 📊 刊登統計：共 **{len(df_my)}** 本（販售中 **{active_count}** 本 / 已售出 **{sold_count}** 本）")
+
+        for idx, book in df_my.iterrows():
+            with st.container(border=True):
+                c1, c2, c3 = st.columns()
+                with c1:
+                    st.subheader(book["title"])
+                    st.caption(f"書籍編號：{book['book_id']} ｜ 課程：{book['course']}")
+                with c2:
+                    st.metric("售價", f"NT$ {book['asking_price']}")
+                    status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
+                    st.write(f"狀態：{status_map.get(book['status'], book['status'])}")
+                with c3:
+                    if book["status"] == "available":
+                        if st.button("標記已售出", key=f"sold_{book['book_id']}"):
+                            if update_book_status(book["book_id"], manage_password, "sold"):
+                                st.success(f"《{book['title']}》已更新為已售出！")
+                                st.session_state.pop("my_books", None)
+                                st.rerun()
+                        if st.button("下架書籍", key=f"remove_{book['book_id']}"):
+                            if update_book_status(book["book_id"], manage_password, "removed"):
+                                st.success(f"《{book['title']}》已下架！")
+                                st.session_state.pop("my_books", None)
+                                st.rerun()
+
                 
 
 elif page == "後臺模型分析":
