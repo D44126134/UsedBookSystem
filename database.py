@@ -172,3 +172,19 @@ def update_book_status(
     )
 
     return True
+
+def get_books_by_contact(contact_info, password):
+    """依賣家聯絡方式/帳號與管理密碼，一次查詢其所有刊登書籍"""
+    worksheet = connect_database()
+    records = worksheet.get_all_records(numericise_ignore=["all"])
+    seller_books = []
+
+    for book in records:
+        # 比對聯絡方式/帳號
+        if str(book.get("contact", "")).strip() == str(contact_info).strip():
+            if verify_password(password, str(book.get("password_hash", ""))):
+                book_data = book.copy()
+                book_data.pop("password_hash", None)
+                seller_books.append(book_data)
+
+    return pd.DataFrame(seller_books) if seller_books else None
