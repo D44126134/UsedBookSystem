@@ -1,7 +1,5 @@
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 def calculate_esg_savings(
     df: pd.DataFrame,
@@ -96,6 +94,12 @@ def train_linear_pricing_model(df: pd.DataFrame):
     """
     使用歷史書籍數據訓練 Scikit-learn 線性回歸模型 (最小平方法 OLS)
     """
+    try:
+        from sklearn.linear_model import LinearRegression
+        from sklearn.metrics import mean_absolute_error
+    except ImportError:
+        return None, None
+        
     feature_cols = ["original_price", "edition_year", "condition_score", "penalty"]
     
     if df is None or df.empty:
