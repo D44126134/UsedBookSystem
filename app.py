@@ -533,13 +533,6 @@ elif page == "我要買書":
                                         st.session_state.pop("search_result", None)
                                         st.rerun()
 
-                                    contact_info = str(book["contact"]).strip()
-                                    with st.popover("📞 取得聯絡資訊", use_container_width=True):
-                                        st.markdown("### 📞 賣家聯絡方式")
-                                        st.code(contact_info, language=None)
-                                        default_msg = f"你好！我在成大二手書平台看到您刊登的《{book['title']}》（編號：{book['book_id']}），售價 NT$ {asking:.0f} 元，請問書籍還在嗎？想跟您約時間交易！"
-                                        st.info(default_msg)
-
 
 elif page == "管理我的刊登":
     st.title("管理我的刊登")
