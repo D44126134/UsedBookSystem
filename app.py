@@ -19,7 +19,8 @@ from database import (
     get_managed_book,
     update_book_status,
     get_books,
-    get_books_by_contact
+    get_books_by_contact,
+    increment_interested_count
 )
 
 from security import hash_password
@@ -525,6 +526,21 @@ elif page == "我要買書":
                                             st.warning("售價高於原價")
 
 
+                                    interested_cnt = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
+                                    if st.button(f"❤️我想要這本書 ({interested_cnt})", key=f"want_{book['book_id']}", use_container_width=True):
+                                        increment_interested_count(book["book_id"])
+                                        st.toast("已為您向賣家表達購買意願！", icon="🎉")
+                                        st.session_state.pop("search_result", None)
+                                        st.rerun()
+
+                                    contact_info = str(book["contact"]).strip()
+                                    with st.popover("📞 取得聯絡資訊", use_container_width=True):
+                                        st.markdown("### 📞 賣家聯絡方式")
+                                        st.code(contact_info, language=None)
+                                        default_msg = f"你好！我在成大二手書平台看到您刊登的《{book['title']}》（編號：{book['book_id']}），售價 NT$ {asking:.0f} 元，請問書籍還在嗎？想跟您約時間交易！"
+                                        st.info(default_msg)
+
+
 elif page == "管理我的刊登":
     st.title("管理我的刊登")
     st.write("輸入您刊登時填寫的聯絡方式與管理密碼，即可一次檢視與管理您上架的所有書籍。")
@@ -566,6 +582,8 @@ elif page == "管理我的刊登":
                     st.caption(f"書籍編號：{book['book_id']} ｜ 課程：{book['course']}")
                 with c2:
                     st.metric("售價", f"NT$ {book['asking_price']}")
+                    want_count = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
+                    st.metric("購買意願", f"❤️ {want_count} 人想要")
                     status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
                     st.write(f"狀態：{status_map.get(book['status'], book['status'])}")
                 with c3:
