@@ -531,10 +531,11 @@ elif page == "我要買書":
                                         new_count = increment_interested_count(book["book_id"])
                                         if "search_result" in st.session_state:
                                             st.session_state["search_result"].loc[
-                                                st.session_state["search_result"]["book_id"] == book["book_id"], 
-                                                "interested_count"
+                                            st.session_state["search_result"]["book_id"] == book["book_id"], 
+                                            "interested_count"
                                             ] = new_count
-                                    st.rerun() 
+                                        st.toast("已為您向賣家表達購買意願！", icon="🎉")
+                                        st.rerun()
 
 
 elif page == "管理我的刊登":
