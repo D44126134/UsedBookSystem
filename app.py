@@ -356,10 +356,9 @@ elif page == "我要賣書":
 
                 st.success("書籍刊登成功！")
 
-                st.write("書籍編號：", book_id)
-
             except Exception:
                 st.error("刊登失敗，請檢查資料庫連線。")
+                
 elif page == "我要買書":
                 st.title("我要買書")
                 course = st.text_input(
@@ -572,11 +571,11 @@ elif page == "管理我的刊登":
                 c1, c2, c3 = st.columns(3)
                 with c1:
                     st.subheader(book["title"])
-                    st.caption(f"書籍編號：{book['book_id']} ｜ 課程：{book['course']}")
+                    st.caption(f"課程：{book['course']}")
                 with c2:
                     st.metric("售價", f"NT$ {book['asking_price']}")
                     want_count = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
-                    st.metric("購買意願", f"❤️ {want_count} 人想要")
+                    st.write("購買意願", f"❤️ {want_count} 人想要")
                     status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
                     st.write(f"狀態：{status_map.get(book['status'], book['status'])}")
                 with c3:
