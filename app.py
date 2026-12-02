@@ -526,11 +526,15 @@ elif page == "我要買書":
 
 
                                     interested_cnt = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
-                                    if st.button(f"❤️感興趣 ({interested_cnt})", key=f"want_{book['book_id']}", use_container_width=True):
-                                        increment_interested_count(book["book_id"])
-                                        st.toast("已為您向賣家表達意願！", icon="🎉")
-                                        st.session_state.pop("search_result", None)
-                                        st.rerun()
+                    
+                                    if st.button(f"❤️ 我想要這本書 ({interested_cnt})", key=f"want_{book['book_id']}", use_container_width=True):
+                                        new_count = increment_interested_count(book["book_id"])
+                                        if "search_result" in st.session_state:
+                                            st.session_state["search_result"].loc[
+                                                st.session_state["search_result"]["book_id"] == book["book_id"], 
+                                                "interested_count"
+                                            ] = new_count
+                                    st.rerun() 
 
 
 elif page == "管理我的刊登":
