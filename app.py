@@ -526,9 +526,9 @@ elif page == "我要買書":
 
 
                                     interested_cnt = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
-                                    if st.button(f"❤️我想要這本書 ({interested_cnt})", key=f"want_{book['book_id']}", use_container_width=True):
+                                    if st.button(f"❤️感興趣 ({interested_cnt})", key=f"want_{book['book_id']}", use_container_width=True):
                                         increment_interested_count(book["book_id"])
-                                        st.toast("已為您向賣家表達購買意願！", icon="🎉")
+                                        st.toast("已為您向賣家表達意願！", icon="🎉")
                                         st.session_state.pop("search_result", None)
                                         st.rerun()
 
@@ -575,7 +575,7 @@ elif page == "管理我的刊登":
                 with c2:
                     st.metric("售價", f"NT$ {book['asking_price']}")
                     want_count = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
-                    st.write("購買意願", f"❤️ {want_count} 人想要")
+                    st.metric("購買意願", f"❤️ {want_count} 人想要")
                     status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
                     st.write(f"狀態：{status_map.get(book['status'], book['status'])}")
                 with c3:
