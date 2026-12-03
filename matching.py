@@ -6,6 +6,7 @@ def search_books(course, budget, sort_by):
 
     # 課程名稱篩選
     if course and str(course).strip():
+        kw = str(course).strip().replace("學", "")
         match_title = df["title"].fillna("").astype(str).str.contains(kw, case=False, regex=False)
         match_course = df["course"].fillna("").astype(str).str.contains(kw, case=False, regex=False)
         df = df[match_title | match_course]
