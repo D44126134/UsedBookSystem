@@ -362,7 +362,7 @@ elif page == "我要賣書":
 elif page == "我要買書":
                 st.title("我要買書")
                 course = st.text_input(
-                    "課程名稱",
+                    "請輸入書名或課程名稱（留空則搜尋全部）",
                     placeholder="例如：統計學"
                 )
 
