@@ -584,7 +584,6 @@ elif page == "管理我的刊登":
                     status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
                     st.write(f"狀態：{status_map.get(book['status'], book['status'])}")
                 with c3:
-                    # 1. 狀態選單對照
                     status_options = ["🟢 販售中", "🔴 已售出", "⚪ 已下架"]
                     status_code_map = {"🟢 販售中": "available", "🔴 已售出": "sold", "⚪ 已下架": "removed"}
                     status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
@@ -601,7 +600,6 @@ elif page == "管理我的刊登":
 
                     selected_code = status_code_map[selected_label]
 
-                    # 2. 切換選項時，直接點擊更新
                     if selected_code != book["status"]:
                         if st.button("確認修改", key=f"btn_{book['book_id']}"):
                             if update_book_status(book["book_id"], selected_code):
@@ -617,7 +615,6 @@ elif page == "後臺模型分析":
     st.title("智慧估價模型成效分析")
     st.caption("即時監控 Scikit-learn 線性回歸模型之擬合狀況與誤差指標 (MAE / RMSE)")
 
-    # 1. 管理者密碼驗證區塊
     admin_pwd = st.text_input("請輸入管理者金鑰", type="password")
     
     if admin_pwd == "12345":
@@ -625,7 +622,6 @@ elif page == "後臺模型分析":
         import plotly.express as px
         import plotly.graph_objects as go
 
-        # 2. MAE / RMSE 核心指標卡片 (st.metric)
         res = evaluate_pricing_performance()
         if res and res["sample_count"] > 0:
             st.markdown("### 📊 模型核心成效指標 (Key Metrics)")
@@ -637,7 +633,6 @@ elif page == "後臺模型分析":
             st.markdown("---")
             st.markdown("### 📈 估價模型擬合散佈圖 (Actual vs. Predicted)")
 
-            # 3. Matplotlib 擬合散佈圖繪製 (st.pyplot)
             df = get_books()
             if df is not None and not df.empty:
                 for col in ["asking_price", "min_price", "max_price"]:
