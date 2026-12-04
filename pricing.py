@@ -5,14 +5,31 @@ discount = {
     "C": (0.30, 0.60),
     "D": (0.00, 0.35)
 }
-def calculate_price(original_price, grade):
 
-    low, high = discount[grade]
+def calculate_price(original_price, grade, edition_year=2024, score=100, penalty=0):
 
+    try:
+        from database import get_books
+        from analytics import train_linear_pricing_model, predict_price_lr
+        
+        df = get_books()
+        model, mae = train_linear_pricing_model(df)
+        
+        if model is not None:
+            _, min_price, max_price = predict_price_lr(
+                model, mae, original_price, edition_year, score, penalty
+            )
+            return min_price, max_price
+    except Exception as e:
+        print("機器學習估價暫未啟用，切換至規則字典：", e)
+
+    low, high = discount.get(grade, (0.50, 0.70))
     min_price = round(original_price * low)
     max_price = round(original_price * high)
-
+    
     return min_price, max_price
+
+
 if __name__ == "__main__":
 
     from book_condition import calculate_score
