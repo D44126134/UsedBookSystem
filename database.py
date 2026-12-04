@@ -25,7 +25,7 @@ def connect_database():
         )
 
     spreadsheet = gc.open_by_key(
-        "1IrGhUlOCEq5Xr_g-qcAuDCVYWACK32iMGj55IdvBKCs"
+        "12r6WeRf_Ktg1a7JYiBGs568fDf1UE_ElAji8csQGIUU"
     )
 
     worksheet = spreadsheet.worksheet("books")
@@ -52,7 +52,9 @@ columns = [
     "status",
     "defect_details",
     "created_at",
-    "password_hash"
+    "password_hash",
+    "image_path",
+    "interested_count"
 ]
 def get_books():
 
@@ -68,7 +70,8 @@ def get_books():
         "edition_year", "original_price",
         "x1", "x2", "x3", "x4", "penalty",
         "condition_score", "min_price",
-        "max_price", "asking_price"
+        "max_price", "asking_price",
+        "interested_count"
     ]
 
     for col in numeric_columns:
@@ -84,6 +87,7 @@ def add_book(book):
 
     book["book_id"] = str(uuid4())
     book["status"] = "available"
+    book["interested_count"] = 0
 
     book["created_at"] = datetime.now(
         ZoneInfo("Asia/Taipei")
@@ -141,33 +145,48 @@ def get_managed_book(book_id, password):
 
     return book
 
-def update_book_status(
-    book_id, password, new_status
-):
+def update_book_status(book_id, new_status):
 
-    if new_status not in [
-        "sold", "removed"
-    ]:
+    if new_status not in ["available", "sold", "removed"]:
         return False
 
-    result = authenticate_book(
-        book_id, password
-    )
+    worksheet = connect_database()
+    records = worksheet.get_all_records(numericise_ignore=["all"])
 
-    if result is None:
-        return False
+    for row_number, book in enumerate(records, start=2):
+        if str(book.get("book_id", "")) == str(book_id):
+            status_column = columns.index("status") + 1
+            worksheet.update_cell(row_number, status_column, new_status)
+            return True
 
-    worksheet, row_number, book = result
+    return False
 
-    if book["status"] != "available":
-        return False
+def get_books_by_contact(contact_info, password):
+    worksheet = connect_database()
+    records = worksheet.get_all_records(numericise_ignore=["all"])
+    seller_books = []
 
-    status_column = columns.index("status") + 1
+    for book in records:
+        if str(book.get("contact", "")).strip() == str(contact_info).strip():
+            if verify_password(password, str(book.get("password_hash", ""))):
+                book_data = book.copy()
+                book_data.pop("password_hash", None)
+                seller_books.append(book_data)
 
-    worksheet.update_cell(
-        row_number,
-        status_column,
-        new_status
-    )
+    return pd.DataFrame(seller_books) if seller_books else None
 
-    return True
+def increment_interested_count(book_id):
+    worksheet = connect_database()
+    records = worksheet.get_all_records(numericise_ignore=["all"])
+
+    for row_number, book in enumerate(records, start=2):
+        if str(book.get("book_id", "")) == str(book_id):
+            current_val = pd.to_numeric(book.get("interested_count", 0), errors="coerce")
+            current_count = 0 if pd.isna(current_val) else int(current_val)
+            new_count = current_count + 1
+
+            col_idx = columns.index("interested_count") + 1 if "interested_count" in columns else len(columns)
+            worksheet.update_cell(row_number, col_idx, new_count)
+            return new_count
+
+    return 0
