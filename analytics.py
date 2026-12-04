@@ -21,7 +21,6 @@ def calculate_esg_savings(
         }
     work_df = df.copy()
 
-    # 只篩選出已售出（sold）的書籍
     sold_df = work_df[work_df["status"].astype(str).str.strip() == "sold"]
     
     if sold_df.empty:
@@ -47,9 +46,7 @@ def calculate_esg_savings(
         "saved_co2_kg": round(float(saved_co2_kg), 2)
     }
 
-# ==========================================
-# 2. 估價模型成效評估 (MAE & RMSE)
-# ==========================================
+# 估價模型成效評估 (MAE & RMSE)
 def evaluate_pricing_performance(df: pd.DataFrame = None):
     """
     自動計算估價模型與賣家真實開價間之 MAE 與 RMSE 評估指標
