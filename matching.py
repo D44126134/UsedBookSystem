@@ -1,21 +1,23 @@
 from database import get_books
+import pandas as pd
 def search_books(course, budget, sort_by):
 
     df = get_books()
 
     # 課程名稱篩選
-    df = df[df["course"].str.contains(
-        course,
-        case=False,
-        na=False,
-        regex=False
-    )]
+    if course and str(course).strip():
+        kw = str(course).strip().replace("學", "")
+        match_title = df["title"].fillna("").astype(str).str.contains(kw, case=False, regex=False)
+        match_course = df["course"].fillna("").astype(str).str.contains(kw, case=False, regex=False)
+        df = df[match_title | match_course]
 
     # 預算篩選
-    df = df[df["asking_price"] <= budget]
+    if budget > 0:
+        asking_num = pd.to_numeric(df["asking_price"], errors="coerce").fillna(0)
+        df = df[asking_num <= budget]
 
     # 只顯示尚未售出的書籍
-    df = df[df["status"] == "available"]
+    df = df[df["status"].astype(str).str.strip().str.lower() == "available"]
 
     # 排序
     if sort_by == "price_low":
