@@ -17,11 +17,15 @@ from pricing import calculate_price
 from database import (
     add_book,
     get_managed_book,
-    update_book_status
+    update_book_status,
+    get_books,
+    get_books_by_contact,
+    increment_interested_count
 )
 
 from security import hash_password
 from matching import search_books
+from analytics import calculate_esg_savings, evaluate_pricing_performance
 
 st.set_page_config(
     page_title="成大二手書智慧媒合系統",
@@ -85,7 +89,7 @@ st.sidebar.title("功能選單")
 
 page = st.sidebar.radio(
     "請選擇功能",
-    ["首頁", "我要賣書", "我要買書", "管理我的刊登"],
+    ["首頁", "我要賣書", "我要買書", "管理我的刊登", "後臺模型分析"],
     key="page"
 )
 if page == "首頁":
@@ -134,6 +138,27 @@ if page == "首頁":
             type="primary",
             use_container_width=True
         )
+        
+    st.divider()
+
+    st.subheader("🌱 平台永續循環與效益統計")
+
+    try:
+        books_df = get_books()
+    except Exception:
+        books_df = pd.DataFrame()
+
+    esg = calculate_esg_savings(books_df)
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("平台累計媒合書本數", f"{esg['matched_count']} 本")
+    c2.metric("累計為學生節省購書支出", f"NT$ {esg['saved_money_ntd']:,}")
+    c3.metric(
+        "減少紙張消耗與碳排放量",
+        f"{esg['saved_co2_kg']} kg CO₂e",
+        delta=f"減少紙張約 {esg['saved_paper_kg']} kg"
+    )
+    
 
 elif page == "我要賣書":
 
@@ -190,6 +215,35 @@ elif page == "我要賣書":
         list(defects.keys())
     )
 
+    uploaded_photo = st.file_uploader("上傳書籍封面（選填，支援 JPG / PNG）", type=["jpg", "png", "jpeg"])
+    image_path = ""
+
+    if uploaded_photo is not None:
+        import base64
+        import io
+        from PIL import Image, ImageOps
+        
+        img = Image.open(uploaded_photo)
+        img = ImageOps.exif_transpose(img)
+        img.thumbnail((600, 600))  # 限制圖檔尺寸
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+            
+        quality = 75
+        while True:
+            buffer = io.BytesIO()
+            img.save(buffer, format="JPEG", quality=quality, optimize=True)
+            base64_str = base64.b64encode(buffer.getvalue()).decode("utf-8")
+            temp_path = f"data:image/jpeg;base64,{base64_str}"
+            
+            if len(temp_path) <= 45000 or quality <= 35:
+                image_path = temp_path
+                break
+            quality -= 10
+        
+        st.image(img, caption="照片上傳預覽", width=250)
+
+   
     x1 = writing[writing_choice]
     x2 = pages[pages_choice]
     x3 = cover[cover_choice]
@@ -236,12 +290,12 @@ elif page == "我要賣書":
     )
 
     contact = st.text_input(
-        "賣家聯絡方式"
+        "賣家聯絡方式(電話、帳號等，刊登查詢時需輸入)"
     )
     management_password = st.text_input(
-        "設定刊登管理密碼",
+        "設定刊登管理密碼(同一帳號請使用相同密碼)",
         type="password",
-        help="至少8個字元，未來下架書籍時需要使用"
+        help="至少8個字元，未來修改書籍狀態時需要使用"
     )
 
     confirm_password = st.text_input(
@@ -293,7 +347,8 @@ elif page == "我要賣書":
                 "asking_price": asking_price,
                 "contact": contact.strip(),
                 "defect_details": "、".join(selected_defects),
-                "password_hash": hash_password(management_password)
+                "password_hash": hash_password(management_password),
+                "image_path": image_path
             }
 
             try:
@@ -301,14 +356,13 @@ elif page == "我要賣書":
 
                 st.success("書籍刊登成功！")
 
-                st.write("書籍編號：", book_id)
-
             except Exception:
                 st.error("刊登失敗，請檢查資料庫連線。")
+                
 elif page == "我要買書":
                 st.title("我要買書")
                 course = st.text_input(
-                    "課程名稱",
+                    "請輸入書名或課程名稱（留空則搜尋全部）",
                     placeholder="例如：統計學"
                 )
 
@@ -386,6 +440,15 @@ elif page == "我要買書":
                                     st.write("書況等級：", book["condition_grade"])
                                     st.write("書況分數：", book["condition_score"])
 
+                                    img_p = book.get("image_path", "")
+                                    if pd.notna(img_p) and str(img_p).strip() != "" and str(img_p) != "None":
+                                        try:
+                                            st.image(str(img_p), caption="賣家提供書本封面", width=200)
+                                        except Exception:
+                                            st.caption("圖片載入失敗")
+                                    else:
+                                        st.caption("賣家未提供實體照片")
+                                        
                                     with st.expander("查看完整書況"):
 
                                         st.write(
@@ -460,118 +523,156 @@ elif page == "我要買書":
 
                                         else:
                                             st.warning("售價高於原價")
+
+
+                                    interested_cnt = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
+                    
+                                    if st.button(f"❤️ 我想要這本書 ({interested_cnt})", key=f"want_{book['book_id']}", use_container_width=True):
+                                        new_count = increment_interested_count(book["book_id"])
+                                        if "search_result" in st.session_state:
+                                            st.session_state["search_result"].loc[
+                                            st.session_state["search_result"]["book_id"] == book["book_id"], 
+                                            "interested_count"
+                                            ] = new_count
+                                        st.toast("已為您向賣家表達購買意願！", icon="🎉")
+                                        st.rerun()
+
+
 elif page == "管理我的刊登":
-
     st.title("管理我的刊登")
+    st.write("輸入您刊登時填寫的聯絡方式與管理密碼，即可一次檢視與管理您上架的所有書籍。")
 
-    st.write(
-        "請輸入刊登時取得的書籍編號及管理密碼。"
-    )
+    col1, col2 = st.columns(2)
+    with col1:
+        seller_contact = st.text_input("賣家聯絡方式", placeholder="例如：0912345678")
+    with col2:
+        manage_password = st.text_input("管理密碼", type="password")
 
-    manage_id = st.text_input("書籍編號")
-
-    manage_password = st.text_input(
-        "管理密碼",
-        type="password"
-    )
-
-    action = st.radio(
-        "請選擇操作",
-        [
-            "查看書籍資料",
-            "標記已售出",
-            "下架書籍"
-        ]
-    )
-
-    confirm_action = st.checkbox(
-        "我確認要執行所選操作"
-    )
-
-    if st.button("確認執行", type="primary"):
-
-        if not manage_id.strip():
-            st.error("請輸入書籍編號")
-
-        elif not manage_password:
-            st.error("請輸入管理密碼")
-
-        elif action != "查看書籍資料" and not confirm_action:
-            st.error("請確認操作")
-
+    if st.button("查詢我的所有刊登", type="primary"):
+        if not seller_contact.strip() or not manage_password:
+            st.error("請輸入聯絡方式與管理密碼！")
         else:
-
             try:
-
-                if action == "查看書籍資料":
-
-                    book = get_managed_book(
-                        manage_id.strip(),
-                        manage_password
-                    )
-
-                    if book is None:
-
-                        st.error("書籍編號或密碼錯誤")
-
-                    else:
-
-                        status_names = {
-                            "available": "販售中",
-                            "sold": "已售出",
-                            "removed": "已下架"
-                        }
-
-                        st.success("驗證成功")
-
-                        st.subheader(book["title"])
-
-                        st.write("課程：", book["course"])
-                        st.write("售價：", book["asking_price"])
-                        st.write("書況：", book["condition_grade"])
-
-                        st.write(
-                            "販售狀態：",
-                            status_names.get(
-                                book["status"],
-                                book["status"]
-                            )
-                        )
-
+                my_books = get_books_by_contact(seller_contact.strip(), manage_password)
+                if my_books is None or my_books.empty:
+                    st.error("查無刊登紀錄，或密碼輸入錯誤！")
                 else:
+                    st.session_state["my_books"] = my_books
+            except Exception as e:
+                st.error("查詢失敗，請檢查資料庫連線。")
 
-                    if action == "標記已售出":
-                        new_status = "sold"
+    # 展示查詢結果與單本狀態更新按鈕
+    if "my_books" in st.session_state:
+        df_my = st.session_state["my_books"]
 
-                    else:
-                        new_status = "removed"
+        active_count = len(df_my[df_my["status"] == "available"])
+        sold_count = len(df_my[df_my["status"] == "sold"])
 
-                    success = update_book_status(
-                        manage_id.strip(),
-                        manage_password,
-                        new_status
+        st.divider()
+        st.markdown(f"### 📊 刊登統計：共 **{len(df_my)}** 本（販售中 **{active_count}** 本 / 已售出 **{sold_count}** 本）")
+
+        for idx, book in df_my.iterrows():
+            with st.container(border=True):
+                c1, c2, c3 = st.columns(3)
+                with c1:
+                    st.subheader(book["title"])
+                    st.caption(f"課程：{book['course']}")
+                with c2:
+                    st.metric("售價", f"NT$ {book['asking_price']}")
+                    want_count = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
+                    st.metric("購買意願", f"❤️ {want_count} 人想要")
+                    status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
+                    st.write(f"狀態：{status_map.get(book['status'], book['status'])}")
+                with c3:
+                    status_options = ["🟢 販售中", "🔴 已售出", "⚪ 已下架"]
+                    status_code_map = {"🟢 販售中": "available", "🔴 已售出": "sold", "⚪ 已下架": "removed"}
+                    status_map = {"available": "🟢 販售中", "sold": "🔴 已售出", "removed": "⚪ 已下架"}
+
+                    current_label = status_map.get(book["status"], "🟢 販售中")
+                    current_index = status_options.index(current_label) if current_label in status_options else 0
+
+                    selected_label = st.selectbox(
+                        "變更狀態",
+                        options=status_options,
+                        index=current_index,
+                        key=f"select_{book['book_id']}"
                     )
 
-                    if success:
+                    selected_code = status_code_map[selected_label]
 
-                        st.session_state.pop(
-                            "search_result", None
+                    if selected_code != book["status"]:
+                        if st.button("確認修改", key=f"btn_{book['book_id']}"):
+                            if update_book_status(book["book_id"], selected_code):
+                                st.success(f"《{book['title']}》狀態已更新為「{selected_label}」！")
+                                st.session_state.pop("my_books", None)
+                                st.rerun()
+                            else:
+                                st.error("修改失敗！")
+
+                
+
+elif page == "後臺模型分析":
+    st.title("智慧估價模型成效分析")
+    st.caption("即時監控 Scikit-learn 線性回歸模型之擬合狀況與誤差指標 (MAE / RMSE)")
+
+    admin_pwd = st.text_input("請輸入管理者金鑰", type="password")
+    
+    if admin_pwd == "12345":
+        st.success("驗證成功")
+        import plotly.express as px
+        import plotly.graph_objects as go
+
+        res = evaluate_pricing_performance()
+        if res and res["sample_count"] > 0:
+            st.markdown("### 📊 模型核心成效指標 (Key Metrics)")
+            col1, col2, col3 = st.columns(3)
+            col1.metric("測試樣本數", f"{res['sample_count']} 筆")
+            col2.metric("平均絕對誤差 (MAE)", f"{res['mae']} 元", help="反映日常平均偏差金額")
+            col3.metric("均方根誤差 (RMSE)", f"{res['rmse']} 元", help="反映對極端開價的敏感度")
+
+            st.markdown("---")
+            st.markdown("### 📈 估價模型擬合散佈圖 (Actual vs. Predicted)")
+
+            df = get_books()
+            if df is not None and not df.empty:
+                for col in ["asking_price", "min_price", "max_price"]:
+                    if col in df.columns:
+                        df[col] = pd.to_numeric(df[col], errors="coerce")
+                
+                valid = df.dropna(subset=["asking_price", "min_price", "max_price"])
+                valid = valid[valid["asking_price"] > 0].copy()
+
+                if not valid.empty:
+                    valid["pred_price"] = (valid["min_price"] + valid["max_price"]) / 2.0
+
+                    fig = px.scatter(
+                        valid,
+                        x="asking_price",
+                        y="pred_price",
+                        labels={
+                            "asking_price": "賣家真實開價 (NT$)",
+                            "pred_price": "系統估價中值 (NT$)"
+                        },
+                        title="真實開價 vs 系統模型估價擬合圖"
+                    )
+
+                    max_p = max(valid["asking_price"].max(), valid["pred_price"].max())
+                    fig.add_trace(
+                        go.Scatter(
+                            x=[0, max_p],
+                            y=[0, max_p],
+                            mode="lines",
+                            name="理想無誤差線 (y=x)",
+                            line=dict(color="red", dash="dash")
                         )
+                    )
 
-                        st.success("書籍狀態更新成功！")
-
-                        st.info(
-                            "此書籍已不會出現在新的買家搜尋結果中。"
-                        )
-
-                    else:
-
-                        st.error(
-                            "操作失敗，請確認書籍編號、"
-                            "管理密碼及目前販售狀態。"
-                        )
-
-            except Exception as e:
-
-                st.error("操作失敗，請檢查程式設定。")
-                print("管理錯誤類型：", type(e).__name__)
+                    st.plotly_chart(fig, use_container_width=True)
+                
+        else:
+            st.info("💡 目前資料庫尚未累積足夠刊登書籍，請先新增書籍以產生統計圖表。")
+            
+    elif admin_pwd != "":
+        st.error("❌ 密碼錯誤，請重新輸入！")
+    else:
+        st.warning("🔒 請輸入管理者密碼（預設：12345）以檢視模型分析儀表板。")
