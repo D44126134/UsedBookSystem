@@ -531,14 +531,33 @@ elif page == "我要買書":
 
                                     interested_cnt = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
                     
-                                    if st.button(f"❤️ 我想要這本書 ({interested_cnt})", key=f"want_{book['book_id']}", use_container_width=True):
-                                        new_count = increment_interested_count(book["book_id"])
+                                    if "wanted_books" not in st.session_state:
+                                        st.session_state["wanted_books"] = set()
+
+                                    book_id = str(book["book_id"])
+                                    interested_cnt = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
+                                    is_wanted = book_id in st.session_state["wanted_books"]
+
+                                    btn_label = f"💔 取消想要 ({interested_cnt})" if is_wanted else f"❤️ 我想要這本書 ({interested_cnt})"
+                                    btn_type = "secondary" if is_wanted else "primary"
+
+                                    if st.button(btn_label, key=f"want_{book_id}", type=btn_type, use_container_width=True):
+                                        delta = -1 if is_wanted else 1
+                                        new_count = update_interested_count(book_id, delta=delta)
+
+                                        if is_wanted:
+                                            st.session_state["wanted_books"].discard(book_id)
+                                            st.toast("已取消購買意願", icon="↩️")
+                                        else:
+                                            st.session_state["wanted_books"].add(book_id)
+                                            st.toast("已為您向賣家表達購買意願！", icon="🎉")
+
                                         if "search_result" in st.session_state:
                                             st.session_state["search_result"].loc[
-                                            st.session_state["search_result"]["book_id"] == book["book_id"], 
-                                            "interested_count"
+                                                st.session_state["search_result"]["book_id"] == book["book_id"],
+                                                "interested_count"
                                             ] = new_count
-                                        st.toast("已為您向賣家表達購買意願！", icon="🎉")
+
                                         st.rerun()
 
 
