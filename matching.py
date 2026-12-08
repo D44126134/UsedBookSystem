@@ -26,13 +26,13 @@ def search_books(course, budget, sort_by):
          
     # 預算篩選
     if budget is not None:
-    asking_num = pd.to_numeric(
-        df["asking_price"], errors="coerce"
-    )
-    df = df[
-        (asking_num >= 0) &
-        (asking_num <= budget)
-    ]
+        asking_num = pd.to_numeric(
+            df["asking_price"], errors="coerce"
+        )
+        df = df[
+            (asking_num >= 0) &
+            (asking_num <= budget)
+        ]
 
     # 只顯示尚未售出的書籍
     df = df[df["status"].astype(str).str.strip().str.lower() == "available"]
