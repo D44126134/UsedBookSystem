@@ -169,6 +169,8 @@ elif page == "我要賣書":
     title = st.text_input("書籍名稱")
 
     isbn = st.text_input("ISBN（選填）")
+    
+    author = st.text_input("作者（選填）")
 
     course = st.text_input("適用課程名稱")
 
@@ -332,6 +334,7 @@ elif page == "我要賣書":
             book = {
                 "title": title.strip(),
                 "isbn": isbn.strip(),
+                "author": author.strip(),
                 "course": course.strip(),
                 "edition_year": edition_year,
                 "original_price": original_price,
@@ -362,7 +365,7 @@ elif page == "我要賣書":
 elif page == "我要買書":
                 st.title("我要買書")
                 course = st.text_input(
-                    "請輸入書名或課程名稱（留空則搜尋全部）",
+                    "請輸入書名 / 課程名稱 / ISBN / 作者（留空則搜尋全部）",
                     placeholder="例如：統計學"
                 )
 
@@ -436,6 +439,7 @@ elif page == "我要買書":
 
                                     st.write("適用課程：", book["course"])
                                     st.write("ISBN：", book["isbn"])
+                                    st.write("作者：", book["author"] if pd.notna(book.get("author")) and book["author"] else "未提供")
                                     st.write("版本年份：", book["edition_year"])
                                     st.write("書況等級：", book["condition_grade"])
                                     st.write("書況分數：", book["condition_score"])
