@@ -438,7 +438,7 @@ elif page == "我要買書":
                                     st.subheader(str(book["title"]))
 
                                     st.write("適用課程：", book["course"])
-                                    st.write("ISBN：", book["isbn"])
+                                    st.write("ISBN：", book["isbn"] if pd.notna(book.get("isbn")) and book["isbn"] else "未提供")
                                     st.write("作者：", book["author"] if pd.notna(book.get("author")) and book["author"] else "未提供")
                                     st.write("版本年份：", book["edition_year"])
                                     st.write("書況等級：", book["condition_grade"])
@@ -538,7 +538,7 @@ elif page == "我要買書":
                                     interested_cnt = int(book.get("interested_count", 0)) if pd.notna(book.get("interested_count")) else 0
                                     is_wanted = book_id in st.session_state["wanted_books"]
 
-                                    btn_label = f"💔 取消想要 ({interested_cnt})" if is_wanted else f"❤️ 我想要這本書 ({interested_cnt})"
+                                    btn_label = f"取消想要 ({interested_cnt})" if is_wanted else f"想要這本書 ({interested_cnt})"
                                     btn_type = "secondary" if is_wanted else "primary"
 
                                     if st.button(btn_label, key=f"want_{book_id}", type=btn_type, use_container_width=True):
