@@ -35,6 +35,7 @@ columns = [
     "book_id",
     "title",
     "isbn",
+    "author",
     "course",
     "edition_year",
     "original_price",
