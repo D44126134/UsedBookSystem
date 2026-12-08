@@ -176,7 +176,7 @@ def get_books_by_contact(contact_info, password):
 
     return pd.DataFrame(seller_books) if seller_books else None
 
-def increment_interested_count(book_id):
+def update_interested_count(book_id, delta=1):
     worksheet = connect_database()
     records = worksheet.get_all_records(numericise_ignore=["all"])
 
@@ -184,7 +184,7 @@ def increment_interested_count(book_id):
         if str(book.get("book_id", "")) == str(book_id):
             current_val = pd.to_numeric(book.get("interested_count", 0), errors="coerce")
             current_count = 0 if pd.isna(current_val) else int(current_val)
-            new_count = current_count + 1
+            new_count = max(0, current_count + delta) 
 
             col_idx = columns.index("interested_count") + 1 if "interested_count" in columns else len(columns)
             worksheet.update_cell(row_number, col_idx, new_count)
