@@ -5,7 +5,7 @@ def search_books(course, budget, sort_by):
     df = get_books()
 
     # 課程名稱篩選
-     if course and str(course).strip():
+    if course and str(course).strip():
         raw_kw = str(course).strip()
         kw = raw_kw.replace("學", "")
         kw_isbn = raw_kw.replace("-", "")
