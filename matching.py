@@ -24,8 +24,6 @@ def search_books(course, budget, sort_by):
 
         df = df[match_title | match_course | match_isbn | match_author]
          
-
-    # 預算篩選
     # 預算篩選
     if budget is not None:
     asking_num = pd.to_numeric(
