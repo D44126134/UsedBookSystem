@@ -20,7 +20,7 @@ from database import (
     update_book_status,
     get_books,
     get_books_by_contact,
-    increment_interested_count
+    update_interested_count
 )
 
 from security import hash_password
