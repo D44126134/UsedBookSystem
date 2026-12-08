@@ -5,11 +5,25 @@ def search_books(course, budget, sort_by):
     df = get_books()
 
     # 課程名稱篩選
-    if course and str(course).strip():
-        kw = str(course).strip().replace("學", "")
+     if course and str(course).strip():
+        raw_kw = str(course).strip()
+        kw = raw_kw.replace("學", "")
+        kw_isbn = raw_kw.replace("-", "")
+
         match_title = df["title"].fillna("").astype(str).str.contains(kw, case=False, regex=False)
         match_course = df["course"].fillna("").astype(str).str.contains(kw, case=False, regex=False)
-        df = df[match_title | match_course]
+        match_isbn = (
+            df["isbn"].fillna("").astype(str).str.replace("-", "", regex=False)
+            .str.contains(kw_isbn, case=False, regex=False)
+            if "isbn" in df.columns else pd.Series(False, index=df.index)
+        )
+        match_author = (
+            df["author"].fillna("").astype(str).str.contains(raw_kw, case=False, regex=False)
+            if "author" in df.columns else pd.Series(False, index=df.index)
+        )
+
+        df = df[match_title | match_course | match_isbn | match_author]
+         
 
     # 預算篩選
     if budget > 0:
