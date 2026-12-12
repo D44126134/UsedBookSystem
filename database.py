@@ -97,7 +97,7 @@ def add_book(book):
     row = []
 
     for col in columns:
-        row.append(book[col])
+        row.append(book.get(col, ""))
 
     worksheet.append_row(
         row,
@@ -156,10 +156,12 @@ def update_book_status(book_id, new_status):
 
     for row_number, book in enumerate(records, start=2):
         if str(book.get("book_id", "")) == str(book_id):
-            status_column = columns.index("status") + 1
+            header = worksheet.row_values(1)
+            if "status" not in header:
+                return False
+            status_column = header.index("status") + 1
             worksheet.update_cell(row_number, status_column, new_status)
             return True
-
     return False
 
 def get_books_by_contact(contact_info, password):
@@ -186,7 +188,8 @@ def update_interested_count(book_id, delta=1):
             current_count = 0 if pd.isna(current_val) else int(current_val)
             new_count = max(0, current_count + delta) 
 
-            col_idx = columns.index("interested_count") + 1 if "interested_count" in columns else len(columns)
+            header = worksheet.row_values(1)
+            col_idx = header.index("interested_count") + 1 if "interested_count" in header else len(header)
             worksheet.update_cell(row_number, col_idx, new_count)
             return new_count
 
