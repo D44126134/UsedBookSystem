@@ -4,7 +4,7 @@ import pandas as pd
 def calculate_esg_savings(
     df: pd.DataFrame,
     avg_book_weight_kg: float = 0.8,  # 單本教科書平均重量（公斤）
-    co2_factor: float = 1.2            # 單位重量減碳換算係數（kg CO2e / kg）
+    co2_factor: float = 1.23            # 單位重量減碳換算係數（kg CO2e / kg）
 ):
     """
     統計狀態為已售出的書籍
