@@ -692,14 +692,6 @@ elif page == "後臺模型分析":
 
                     st.plotly_chart(fig, use_container_width=True)
                     
-            perf = evaluate_pricing_performance(df)
-            if perf and perf["sample_count"] > 0:
-                c1, c2, c3 = st.columns(3)
-                c1.metric("有效評估樣本數", f"{perf['sample_count']} 本")
-                c2.metric("平均絕對誤差 (MAE)", f"NT$ {perf['mae']}")
-                c3.metric("均方根誤差 (RMSE)", f"NT$ {perf['rmse']}")
-            else:
-                st.info("目前尚無足夠的有效樣本可計算 MAE 與 RMSE。")
                 
         else:
             st.info("💡 目前資料庫尚未累積足夠刊登書籍，請先新增書籍以產生統計圖表。")
